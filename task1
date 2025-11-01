@@ -1,0 +1,72 @@
+from qiskit import QuantumCircuit
+from qiskit.quantum_info import Statevector, partial_trace, entropy
+from qiskit_aer import AerSimulator
+import numpy as np
+import pandas as pd
+
+# Initialize simulator
+simulator = AerSimulator()
+
+def create_bell_state(bell_type):
+    qc = QuantumCircuit(2)
+    qc.h(0)
+    qc.cx(0, 1)
+    if bell_type == 'phi_minus':
+        qc.z(0)
+    elif bell_type == 'psi_plus':
+        qc.x(1)
+    elif bell_type == 'psi_minus':
+        qc.z(0)
+        qc.x(1)
+    return qc
+
+def calculate_entropy(qc):
+    statevector = Statevector.from_instruction(qc)
+    rho = partial_trace(statevector, [1])
+    return entropy(rho, base=2)
+
+state_data = []
+states = {
+    'phi_plus': '|Φ⁺⟩',
+    'phi_minus': '|Φ⁻⟩',
+    'psi_plus': '|Ψ⁺⟩',
+    'psi_minus': '|Ψ⁻⟩',
+    'product': '|00⟩'
+}
+
+print("Bell States Construction and Entanglement Analysis")
+print("="*50)
+
+for key, label in states.items():
+    if key == 'product':
+        qc = QuantumCircuit(2)
+        print("\nProduct State:")
+    else:
+        qc = create_bell_state(key)
+        print(f"\nBell State {label}:")
+
+    # Display circuit
+    print("Quantum Circuit:")
+    print(qc)
+
+    # Calculate and display results
+    entropy_val = calculate_entropy(qc)
+    statevector = Statevector.from_instruction(qc)
+
+    print("\nStatevector:")
+    print(np.round(statevector.data, 3))
+
+    print(f"Entanglement Entropy: {round(entropy_val, 3)}")
+    print("-"*40)
+
+    state_data.append({
+        'State': label,
+        'Entanglement Entropy': round(entropy_val, 3),
+        'Score (out of 1)': f"{round(entropy_val, 3)}/1"
+    })
+
+# Create and display summary table
+print("\nSummary Table:")
+print("="*50)
+df = pd.DataFrame(state_data)
+print(df.to_string(index=False))
